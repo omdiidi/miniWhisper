@@ -20,12 +20,24 @@ The app's popover has a **Mode** picker:
 Optional smart formatting (Mercury via OpenRouter) runs in the app in either mode and
 sends text only.
 
+## Set it up with a coding agent
+
+On the Mac that should run WisprAlt, give Claude Code (or any coding agent) this:
+
+> Clone https://github.com/omdiidi/miniWhisper and set WisprAlt up on this Mac as a
+> client in Online mode, following the "Agent setup" section of docs/INSTALL.md. I will
+> paste my OpenAI key into the app myself.
+
+The agent installs the tools and builds the app. You do the parts no script may do: click
+**Install** if macOS offers the Command Line Tools, paste your OpenAI key into the app, and
+grant the three permissions. No Apple developer account or certificate is needed.
+
 ## Install
 
-macOS 14+. A host also needs Apple Silicon and about 6 GB of free disk.
+macOS 14+ (the menubar app needs 15+). A host also needs Apple Silicon and about 6 GB of free disk.
 
 ```bash
-git clone <repo-url> wispralt
+git clone https://github.com/omdiidi/miniWhisper.git wispralt
 cd wispralt
 ./install.sh                      # asks for the role, or:
 ./install.sh --role client        # the menubar app only (Online by default)

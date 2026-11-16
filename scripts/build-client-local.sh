@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # build-client-local.sh — Build WisprAlt.app for personal use.
 #
-# Requires a free Apple Development certificate from Xcode (no Apple Developer
-# Program enrollment needed). Open Xcode → Settings → Accounts → sign in with
-# any Apple ID; Xcode auto-creates a Personal Team and issues the cert.
+# Needs only the Command Line Tools. Signs with your Apple Development identity
+# (free: Xcode → Settings → Accounts → any Apple ID) when there is one, else
+# ad-hoc (works, but launch at login cannot register).
 #
 # For distribution to other users, see build-client.sh (requires Developer ID).
 #
@@ -41,7 +41,10 @@ cd "$CLIENT_DIR"
 
 # ── Step 1: SPM build ─────────────────────────────────────────────────────────
 echo "Step 1/4: swift build -c release..."
-swift build -c release
+# --disable-keychain: every dependency is public, and SwiftPM's default credential
+# lookup reads any saved github.com Keychain item, which can block on a hidden
+# "allow access" dialog and hang an unattended (agent) install.
+swift build -c release --disable-keychain
 
 EXEC_PATH="$CLIENT_DIR/.build/$SPM_TRIPLE/release/WisprAlt"
 SPARKLE_PATH="$CLIENT_DIR/.build/$SPM_TRIPLE/release/Sparkle.framework"
@@ -173,8 +176,9 @@ xattr -cr "$APP_PATH"
 # Pipefail (set -o pipefail via `set -euo pipefail` above) ensures the script
 # fails if codesign fails — `tee` preserves output without masking exit codes.
 #
-# Use Apple Development identity (free, from Xcode → Settings → Accounts → any Apple ID).
-# Required for SMAppService.mainApp.register() — see Apple Developer Forums thread 799910.
+# Prefer an Apple Development identity (free, from Xcode → Settings → Accounts → any Apple ID):
+# SMAppService.mainApp.register() needs it (Apple Developer Forums thread 799910). With none,
+# the build falls back to ad-hoc signing (SIGN_IDENTITY=-), below.
 # Multiple identities trigger an explicit-disambiguation error; set SIGN_IDENTITY env var
 # to override.
 
@@ -185,20 +189,20 @@ APPLE_DEV_IDENTITIES="$(security find-identity -v -p codesigning \
 
 NUM_IDENTITIES="$(printf '%s\n' "$APPLE_DEV_IDENTITIES" | grep -c 'Apple Development:' || true)"
 
-if [ "$NUM_IDENTITIES" -eq 0 ]; then
+if [ "$NUM_IDENTITIES" -eq 0 ] && [ -z "${SIGN_IDENTITY:-}" ]; then
+    # No certificate: sign ad-hoc so a new Mac can build with the Command Line
+    # Tools alone. The app works; two things differ (docs/SETUP-CLIENT.md):
+    # launch at login cannot register (SMAppService refuses ad-hoc, Apple
+    # Developer Forums thread 799910; the app logs it and carries on), and
+    # macOS ties the three permissions to this exact build, so each rebuild
+    # needs them granted again (`wispralt setup|update --client` resets them).
     cat >&2 <<'EOM'
-ERROR: WisprAlt requires an Apple Development code-signing identity.
-
-Setup (one time, no Apple Developer Program enrollment needed):
-  1. Open Xcode.
-  2. Settings → Accounts → "+" → sign in with any Apple ID.
-  3. Xcode auto-creates a Personal Team and issues an Apple Development cert.
-  4. Re-run this script.
-
-Why required: SMAppService.mainApp.register() (login-at-startup) refuses
-ad-hoc / self-signed identities. Apple Developer Forums thread 799910.
+NOTE: no Apple Development identity found, so the app is signed ad-hoc.
+  It works, but "Launch at login" stays off, and each rebuild asks for the
+  three macOS permissions again. For a stable signature: Xcode > Settings >
+  Accounts > add any Apple ID, then rebuild.
 EOM
-    exit 1
+    SIGN_IDENTITY="-"
 fi
 
 if [ "$NUM_IDENTITIES" -gt 1 ] && [ -z "${SIGN_IDENTITY:-}" ]; then
@@ -279,7 +283,7 @@ echo "  $APP_PATH"
 echo ""
 echo "First launch:"
 echo "  1. Drag $APP_PATH to /Applications/."
-echo "  2. Right-click → Open the first time (Gatekeeper: 'Apple Development' cert, not yet trusted)."
+echo "  2. Right-click → Open the first time if macOS asks (a local build is not notarized)."
 echo "  3. Grant the three TCC permissions (Accessibility, Input Monitoring, Microphone)."
-echo "  4. Open Settings, paste server URL + API key, click Test Connection."
-echo "  5. Toggle 'Launch at login' in Settings to register WisprAlt as a Login Item."
+echo "  4. Open Settings: Online mode needs your OpenAI key (Advanced); Local mode needs the server URL + key."
+echo "  5. Toggle 'Launch at login' in Settings (needs an Apple Development identity; an ad-hoc build cannot register)."

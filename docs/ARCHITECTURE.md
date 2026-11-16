@@ -1321,4 +1321,4 @@ Client Mac — SMAppService (registered by AppDelegate at first launch)
 
 Both host LaunchAgents run at user level (`gui/$UID`) — not system level — so they have access to the user's Keychain, home directory, and environment without requiring sudo. `EnvironmentVariables/PATH` is set explicitly in each plist because launchd provides a minimal PATH that may not include Homebrew.
 
-The SMAppService entry on the client is registered via `SMAppService.mainApp.register()` and requires an Apple-issued code-signing identity (Apple Development or Developer ID). Ad-hoc signed builds cannot use SMAppService.
+The SMAppService entry on the client is registered via `SMAppService.mainApp.register()` and requires an Apple-issued code-signing identity (Apple Development or Developer ID). Ad-hoc signed builds (what `build-client-local.sh` produces on a Mac with no Apple Development identity) cannot use SMAppService; the app logs the failed registration and runs normally.

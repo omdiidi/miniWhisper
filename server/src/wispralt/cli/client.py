@@ -8,6 +8,11 @@ interrupted swap's ``.old`` copy is restored on the next run, never erased). Rol
 ``both`` also points the app at the local host (``defaults``) and stores the
 admin key in the Keychain through ``security -i`` on **stdin**, so the key is
 never in an argv; ``-T`` trusts the installed app so it reads the key without a prompt. The OpenAI key is never handled here.
+
+A Mac with no Apple Development identity gets an ad-hoc-signed build. macOS ties a
+local build's privacy permissions to its exact code hash, so a rebuild over an
+installed app leaves stale grants that look on but no longer work; setup resets
+them so the app asks again (never for a re-rooted test install).
 """
 
 from __future__ import annotations
@@ -32,6 +37,8 @@ KEYCHAIN_ACCOUNT = "default"
 OPENAI_SERVICE = "co.wispralt.openai"
 DEFAULTS_DOMAIN = "co.wispralt.WisprAlt"  # also the bundle id
 BUILD_SCRIPT = "scripts/build-client-local.sh"
+# The privacy permissions the app asks for (tccutil service names).
+TCC_SERVICES = ("Accessibility", "ListenEvent", "Microphone")
 
 
 def plist_version(plist: Path) -> str | None:
@@ -134,9 +141,39 @@ def build_and_install(ctx: Ctx, source: Path, *, rebuild: bool) -> None:
     if not rebuild and current and current == wanted and same_build:
         print(f"client {current} already installed (pass --rebuild to rebuild)")
         return
-    print("building the client (needs the Command Line Tools and an Apple Development identity) …")
+    print(
+        "building the client (needs the Command Line Tools; without an Apple Development identity it is signed ad-hoc) …"
+    )
     ctx.runner.run(["bash", str(source / BUILD_SCRIPT)])
+    replacing = ctx.paths.app.is_dir()
     install_app(ctx, source / "client" / "build" / "WisprAlt.app")
+    if replacing:
+        reset_permissions(ctx)
+
+
+def reset_permissions(ctx: Ctx) -> None:
+    """After a local build replaced the installed app, clear its now-stale permission grants.
+
+    A local build is never Developer ID signed, so macOS keys its grants to the build's
+    code hash (DEPLOYMENT-NOTES.md): the old switches still look on in System Settings
+    but no longer apply. Resetting makes the new app ask again on launch. A re-rooted
+    (test) install shares the real bundle id, so it never resets anything.
+    """
+    if ctx.paths.rerooted:
+        return
+    failed = [
+        service
+        for service in TCC_SERVICES
+        if ctx.runner.run(["tccutil", "reset", service, DEFAULTS_DOMAIN], check=False).returncode
+    ]
+    if failed:
+        print(
+            f"warning: could not reset {', '.join(failed)}; see DEPLOYMENT-NOTES.md (tccutil reset)"
+        )
+    print(
+        "macOS ties permissions to each build: grant Accessibility, Input Monitoring and"
+        " Microphone again when the app asks (then quit and reopen it)"
+    )
 
 
 def _arg(value: str) -> str:

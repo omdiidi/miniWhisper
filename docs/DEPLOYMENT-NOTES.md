@@ -160,7 +160,7 @@ You don't need a signed/notarized DMG for personal use. Three paths, in order of
 ```bash
 ./scripts/build-client-local.sh
 ```
-The script handles everything: SPM release build, `.app` bundle assembly with bundled `Sparkle.framework`, **Apple Development codesign** with entitlements (requires a free Apple Development certificate from Xcode → Settings → Accounts — see [Code-signing prerequisite](SETUP-CLIENT.md#code-signing-prerequisite-for-local-builds)), the app icon (`Assets.car` via `actool` when full Xcode is installed, else `AppIcon.icns` via `iconutil`, so the Command Line Tools are enough), and an `otool` verification that the `@executable_path/../Frameworks` rpath is wired (without it, the app crashes at launch with `Library not loaded: @rpath/Sparkle.framework/...`). Output: `client/build/WisprAlt.app`. Right-click → Open the first time to bypass Gatekeeper. If you have multiple `Apple Development` identities in your keychain, set `SIGN_IDENTITY` explicitly: `SIGN_IDENTITY="Apple Development: you@example.com (TEAMID)" ./scripts/build-client-local.sh`.
+The script handles everything: SPM release build, `.app` bundle assembly with bundled `Sparkle.framework`, **Apple Development codesign** with entitlements (a free Apple Development certificate from Xcode → Settings → Accounts; with none it signs ad-hoc and launch at login stays off — see [Code signing for local builds](SETUP-CLIENT.md#code-signing-for-local-builds)), `swift build --disable-keychain` (a saved github.com Keychain item could otherwise block an unattended build on a hidden access dialog), the app icon (`Assets.car` via `actool` when full Xcode is installed, else `AppIcon.icns` via `iconutil`, so the Command Line Tools are enough), and an `otool` verification that the `@executable_path/../Frameworks` rpath is wired (without it, the app crashes at launch with `Library not loaded: @rpath/Sparkle.framework/...`). Output: `client/build/WisprAlt.app`. Right-click → Open the first time to bypass Gatekeeper. If you have multiple `Apple Development` identities in your keychain, set `SIGN_IDENTITY` explicitly: `SIGN_IDENTITY="Apple Development: you@example.com (TEAMID)" ./scripts/build-client-local.sh`.
 
 The Sparkle rpath is set via `Package.swift` `linkerSettings` (`-Xlinker -rpath -Xlinker @executable_path/../Frameworks`). SPM does not add this for executable targets by default — that's the gotcha that breaks every hand-rolled local build.
 
@@ -204,7 +204,7 @@ macOS Tahoe (26) keys Apple Development-signed apps in TCC by `cdhash` (a hash o
 
 ### Re-grant on rebuild looks like a bug but isn't
 
-After every rebuild, run the canonical TCC reset to clear stale entries before re-granting. Sometimes System Settings shows toggles as "on" but TCC has the old cdhash internally — symptom: "I granted them but the app still says denied". The reset fixes this:
+`wispralt setup|update --client` runs this reset itself whenever a build replaces an installed app (never for a re-rooted test install). After a rebuild by hand, run the canonical TCC reset to clear stale entries before re-granting. Sometimes System Settings shows toggles as "on" but TCC has the old cdhash internally — symptom: "I granted them but the app still says denied". The reset fixes this:
 
 ```bash
 tccutil reset Accessibility   co.wispralt.WisprAlt

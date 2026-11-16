@@ -27,7 +27,8 @@ What it does, in order:
    `client/WisprAlt/Info.plist` to `0.2.0` via two `plutil -replace`
    calls. Both keys move together so the build number stays monotonic.
 3. **Build** via `scripts/build-client-local.sh` (Apple Development
-   signing, see [SETUP-CLIENT.md](SETUP-CLIENT.md)). The build stamps the
+   signing, see [SETUP-CLIENT.md](SETUP-CLIENT.md); an ad-hoc build, from a Mac
+   with no identity, stops the release). The build stamps the
    `WisprAltReleaseRepo` key the app's update check polls.
 4. **Package as DMG** under `/tmp/wispralt-release-0.2.0/WisprAlt-0.2.0.dmg`
    via `hdiutil create -format UDZO`.

@@ -2,6 +2,29 @@
 
 All notable changes to WisprAlt are documented here.
 
+## [Unreleased] - 2026-11-15 — Agent-friendly client setup
+
+### Changed
+
+- **No certificate needed to build the app.** With no Apple Development identity,
+  `scripts/build-client-local.sh` signs ad-hoc (and says so) instead of stopping. The
+  app works fully; only launch at login cannot register. `wispralt doctor --client`
+  now calls the identity optional, and `release-client.sh` refuses an ad-hoc build.
+- **Agent setup runbook** in `docs/INSTALL.md`, a copy-paste prompt in `README.md`,
+  pointers in `CLAUDE.md` / `AGENTS.md`, and the real clone URL replacing `<repo-url>`.
+
+### Fixed
+
+- `swift build` could hang an unattended install: SwiftPM read a saved github.com
+  Keychain item and waited on a hidden "allow access" dialog. The build now passes
+  `--disable-keychain` (every dependency is public).
+- The app's `LSMinimumSystemVersion` and the client docs said macOS 14, but
+  `client/Package.swift` targets macOS 15, so a macOS 14 Mac built an app it could not
+  launch. Both now say 15; the host still runs on 14.
+- A rebuild by `wispralt setup|update --client` left stale permission switches that
+  looked on but no longer applied; it now resets Accessibility, Input Monitoring and
+  Microphone for the app so it asks again.
+
 ## [Unreleased] - 2026-11-07 — Part 8: release cleanup
 
 ### Changed

@@ -18,7 +18,7 @@ These commands are defined in `.claude/commands/` and can be run with `/command-
 
 ## Operating WisprAlt
 
-Install from a clone with `./install.sh` (it installs the `wispralt` CLI and runs `wispralt setup`); then operate a Mac with `wispralt --help` (`status`, `doctor`, `start`/`stop`/`restart`, `users`, `keys`, `retention`, `backup`, `restore`, `update`, `uninstall`). Scripted and agent installs: `./install.sh --role host|client|both --non-interactive …` (see `docs/INSTALL.md`). For tests and throwaway installs set `WISPRALT_ROOT` and `WISPRALT_LABEL`; never run setup against the real host from a test.
+Install from a clone with `./install.sh` (it installs the `wispralt` CLI and runs `wispralt setup`); then operate a Mac with `wispralt --help` (`status`, `doctor`, `start`/`stop`/`restart`, `users`, `keys`, `retention`, `backup`, `restore`, `update`, `uninstall`). Scripted and agent installs: `./install.sh --role host|client|both --non-interactive …` (see `docs/INSTALL.md`). **Asked to set WisprAlt up on someone's Mac?** Follow `docs/INSTALL.md` "Agent setup" step by step; never handle their OpenAI key. For tests and throwaway installs set `WISPRALT_ROOT` and `WISPRALT_LABEL`; never run setup against the real host from a test.
 
 ## Key conventions
 

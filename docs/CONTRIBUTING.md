@@ -64,7 +64,7 @@ A script that generated a self-signed code-signing certificate (and trusted it a
 
 **Current status:** the build flow uses a free **Apple Development certificate** from Xcode (see [SETUP-CLIENT.md](SETUP-CLIENT.md)), which is required for `SMAppService.mainApp.register()` (login-at-startup). The self-signed cert path cannot support SMAppService.
 
-**Without an Apple ID:** create a self-signed code-signing identity in Keychain Access yourself and pass it as `SIGN_IDENTITY` to `scripts/build-client-local.sh` (no login-at-startup support).
+**Without an Apple ID:** `scripts/build-client-local.sh` signs ad-hoc automatically (no login-at-startup support); `SIGN_IDENTITY` still overrides the identity.
 
 See [DEPLOYMENT-NOTES.md](DEPLOYMENT-NOTES.md) "TCC permissions and Apple Development-signed builds" for the full TCC behavior explanation.
 

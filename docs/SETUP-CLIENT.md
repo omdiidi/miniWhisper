@@ -10,14 +10,21 @@ This page covers the app itself.
 
 ## Prerequisites
 
-- macOS 14.0 or later (Apple Silicon or Intel)
+- macOS 15.0 or later (Apple Silicon or Intel; `client/Package.swift` targets 15)
 - Online mode: your own OpenAI API key. Local mode: a WisprAlt host you can reach (see [SETUP-SERVER.md](SETUP-SERVER.md)).
 
-### Code-signing prerequisite for local builds
+### Code signing for local builds
 
-Local builds require a **free Apple Development certificate** — no Apple Developer Program enrollment ($99/yr) needed.
+Local builds need **no certificate**: with no Apple Development identity,
+`scripts/build-client-local.sh` signs the app ad-hoc and prints a NOTE. An ad-hoc build
+works fully except that **Launch at login** cannot register (`SMAppService` refuses
+ad-hoc signatures; add WisprAlt by hand under System Settings > General > Login Items
+if you want it).
 
-**One-time setup (per build machine):**
+A **free Apple Development certificate** (no Apple Developer Program enrollment) gives a
+stable signature, which launch at login needs.
+
+**One-time setup (per build machine, optional):**
 1. Open Xcode.
 2. Go to **Settings → Accounts** and click **+** to sign in with any Apple ID.
 3. Xcode automatically creates a Personal Team and issues an `Apple Development` certificate to your login keychain. It auto-renews each year while you stay signed in.
@@ -205,7 +212,7 @@ WisprAlt registers itself as a login item the first time it launches. Your menub
 
 **To enable or disable the login item:**
 
-- In the WisprAlt settings popover, use the **Launch at login** toggle.
+- In the WisprAlt settings popover, use the **Launch at login** toggle (needs an Apple Development-signed build; an ad-hoc build cannot register, so add it under Login Items instead).
 - Or: **System Settings → General → Login Items & Extensions** → find WisprAlt in the list and toggle it on or off.
 
 If the toggle shows "requires approval" in System Settings, click it to turn it on. If the entry is missing entirely after a reinstall, run `sfltool resetbtm` in Terminal and reboot — this clears a stale Launch Services database.
@@ -299,9 +306,9 @@ setup never strips quarantine or writes keys from environment variables.
 
 See [client/README.md](../client/README.md) for the build/run quickstart.
 
-### Personal use (free Apple Development certificate)
+### Personal use (local build)
 
-If you only need WisprAlt on your own Mac and don't plan to distribute it, use the local build flow. You need a **free Apple Development certificate** (see [Code-signing prerequisite for local builds](#code-signing-prerequisite-for-local-builds) above).
+If you only need WisprAlt on your own Mac and don't plan to distribute it, use the local build flow. A **free Apple Development certificate** is optional; without one the app is signed ad-hoc (see [Code signing for local builds](#code-signing-for-local-builds) above).
 
 **Build and install:** `wispralt setup --role client` runs the build script and
 swaps the result into `/Applications` (it skips the build when the installed
@@ -313,7 +320,7 @@ bash scripts/build-client-local.sh
 ```
 Output: `client/build/WisprAlt.app`. Copy it to `/Applications/` and open it (right-click → **Open** the first time).
 
-**Per-version TCC re-grant:** Each new build changes the binary's cdhash. macOS sees the new binary as a new app and re-prompts for the three permissions (Accessibility, Input Monitoring, Microphone). This is Apple-enforced behavior — not a bug. See [DEPLOYMENT-NOTES.md](DEPLOYMENT-NOTES.md) for the full explanation and the `tccutil reset` recovery commands.
+**Per-version TCC re-grant:** Each new build changes the binary's cdhash. macOS sees the new binary as a new app and re-prompts for the three permissions (Accessibility, Input Monitoring, Microphone). This is Apple-enforced behavior — not a bug. When `wispralt setup|update --client` builds over an installed app it runs the `tccutil reset` for the three permissions itself, so the app asks again instead of showing stale switches that look on. See [DEPLOYMENT-NOTES.md](DEPLOYMENT-NOTES.md) for the full explanation.
 
 **Annual cert renewal:** Free Apple Development certs expire after one year. Xcode auto-renews silently while you stay signed in with your Apple ID, but the renewed cert has a new SHA-1 and a new Designated Requirement. This triggers the same TCC re-grant cycle as a binary rebuild — once a year. Expected behavior; not a bug.
 

@@ -1,7 +1,7 @@
 #!/bin/bash
 # install.sh — set up WisprAlt on this Mac from a clone of the repository.
 #
-#   git clone <repo-url> wispralt && cd wispralt && ./install.sh
+#   git clone https://github.com/omdiidi/miniWhisper.git wispralt && cd wispralt && ./install.sh
 #   ./install.sh --role host --non-interactive --admin-label owner --token-file ~/wispralt-admin.key
 #
 # It does only what has to happen before Python exists: Homebrew, ffmpeg and uv,
@@ -37,7 +37,7 @@ require_user() {
 require_clone() {
     CLONE="$(cd "$(dirname "${BASH_SOURCE[0]:-$0}")" && pwd)"
     if [[ ! -f "$CLONE/server/pyproject.toml" ]]; then
-        die "Run install.sh from a clone of the WisprAlt repository (git clone <repo-url>, then ./install.sh)." 2
+        die "Run install.sh from a clone of the WisprAlt repository (git clone https://github.com/omdiidi/miniWhisper.git, then ./install.sh)." 2
     fi
 }
 

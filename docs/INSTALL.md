@@ -12,7 +12,7 @@ WisprAlt installs, runs and is maintained on each Mac with one command,
 ## 1. Quick start
 
 ```bash
-git clone <repo-url> wispralt
+git clone https://github.com/omdiidi/miniWhisper.git wispralt
 cd wispralt
 ./install.sh            # asks which role, then sets everything up
 ```
@@ -30,10 +30,10 @@ open a new terminal.
 
 | | host | client |
 |---|---|---|
-| macOS | 14 (Sonoma) or newer | 14 or newer |
+| macOS | 14 (Sonoma) or newer | 15 (Sequoia) or newer (`client/Package.swift` targets 15) |
 | Chip | Apple Silicon (MLX) | any |
 | Disk | 6 GB free (models are about 4 GB) | about 200 MB |
-| Tools | Homebrew, `ffmpeg`, `uv` (installed for you) | the same; plus, to build the app, the Command Line Tools (`xcode-select --install`; full Xcode is not needed) and an Apple Development signing identity (create one once in Xcode > Settings > Accounts on any Mac, or at developer.apple.com, and import it). With a signed DMG (`--dmg`) neither is needed. |
+| Tools | Homebrew, `ffmpeg`, `uv` (installed for you) | the same; plus, to build the app, the Command Line Tools (`xcode-select --install`; full Xcode is not needed) and optionally an Apple Development signing identity (Xcode > Settings > Accounts). Without one the app is signed ad-hoc: it works, but launch at login stays off ([SETUP-CLIENT.md](SETUP-CLIENT.md#code-signing-for-local-builds)). With a signed DMG (`--dmg`) neither is needed. |
 
 The host runs as a per-user LaunchAgent, so it runs only while you are logged
 in. `wispralt doctor` says so and checks everything else in this table.
@@ -58,6 +58,42 @@ in. `wispralt doctor` says so and checks everything else in this table.
   failed; each failing check has a one-line fix).
 - Exit codes everywhere: 0 ok, 1 operation failed, 2 usage error or missing
   answer, 3 doctor found failures.
+
+### Agent setup: a new Mac as a client (Online mode)
+
+For a coding agent asked to "set WisprAlt up" on someone's Mac. Run every command
+yourself; the person does only the steps marked **person**.
+
+1. **Check the Mac.** `sw_vers -productVersion` must be 15 or newer (the app targets
+   macOS 15). A client runs on Apple Silicon or Intel.
+2. **Command Line Tools.** If `xcode-select -p` fails, run `xcode-select --install`.
+   **Person:** click **Install** in the dialog. Wait until `xcode-select -p` succeeds.
+   Full Xcode and an Apple developer account are not needed.
+3. **Homebrew.** If neither `command -v brew` nor `/opt/homebrew/bin/brew` exists,
+   **person:** run in Terminal
+   `/bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"`
+   (it asks for their password, which an agent cannot type), then tell you it finished.
+4. **Clone and install.**
+   `git clone https://github.com/omdiidi/miniWhisper.git ~/wispralt && cd ~/wispralt && ./install.sh --role client --non-interactive`.
+   It installs `ffmpeg`, `uv` and the `wispralt` CLI, builds the app (about 5 minutes the
+   first time), puts it in `/Applications` and opens it. Without an Apple Development
+   identity the build is signed ad-hoc and prints a NOTE saying so; that is expected.
+   `install.sh` changes PATH only for itself. First, once, so the person's new terminals
+   find `wispralt`: `eval "$(/opt/homebrew/bin/brew shellenv 2>/dev/null || /usr/local/bin/brew shellenv)"; uv tool update-shell`
+   (before uv's tool folder is on PATH, or it changes nothing). Then, because agent shells
+   often start fresh, begin each later `uv`/`wispralt` command with
+   `eval "$(/opt/homebrew/bin/brew shellenv 2>/dev/null || /usr/local/bin/brew shellenv)"; export PATH="$(uv tool dir --bin):$PATH";`.
+5. **OpenAI key (person).** Never ask for the key in chat or put it on a command line.
+   They create one at https://platform.openai.com/api-keys (a project key with a
+   monthly budget is safest) and paste it in the menubar app: **Settings > Advanced**.
+6. **Permissions (person).** The app walks through Accessibility, Input Monitoring and
+   Microphone. After granting Input Monitoring, quit and reopen the app
+   (`pkill -x WisprAlt; open /Applications/WisprAlt.app`).
+7. **Verify.** `wispralt doctor --client` (with the PATH line above): `app` must be ok;
+   `keychain` turns ok once the key is saved; `developer-tools` and `signing-identity`
+   may warn on an ad-hoc build. **Person:** hold FN in any text field, speak, release.
+8. **Updates later:** `wispralt update --client` pulls the clone, rebuilds and
+   reinstalls the app, and resets its permissions so it asks for them again.
 
 For a throwaway test install, set `WISPRALT_ROOT=/some/dir` (every path below
 moves under it, including the app's `Applications/` folder) and

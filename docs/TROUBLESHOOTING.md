@@ -29,7 +29,7 @@ read-only checks and exits 3 if any fails. Each failing line ends with
 | `legacy-agent` | the mini-era `co.wispralt.server` is loaded (fail: it competes for the port) or its plist is still in LaunchAgents (warning) | `wispralt setup --role host` boots it out and moves its plist to `~/.config/wispralt/legacy/` |
 | `cloudflared` (warning) | the tunnel agent is loaded but its token file is missing | rerun `scripts/setup-cloudflared.sh`, or `launchctl bootout gui/$UID/co.wispralt.cloudflared` |
 | `warmup` (`--warmup` only) | the dictation model cannot load or transcribe a test tone | `wispralt setup --role host` (re-verifies and repairs the models) |
-| `xcode`, `signing-identity` (client, warnings) | only Command Line Tools, or no Apple Development identity | needed only to build the app: install Xcode, then Xcode > Settings > Accounts. A DMG install needs neither |
+| `developer-tools`, `signing-identity` (client, warnings) | no Command Line Tools, or no Apple Development identity | the Command Line Tools are needed to build the app (`xcode-select --install`); the identity is optional (without it the app is signed ad-hoc and launch at login stays off). A DMG install needs neither |
 | `app` (client) | `/Applications/WisprAlt.app` is missing | `wispralt setup --role client` |
 | `app-running`, `keychain` (client, warnings) | the app is not running / no key is stored | open the app; add a key in its Settings |
 

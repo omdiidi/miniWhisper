@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
-from typing import TYPE_CHECKING
+from types import SimpleNamespace
+from typing import TYPE_CHECKING, cast
 
 import pytest
 
@@ -15,12 +16,12 @@ from wispralt.cli.paths import Paths
 from wispralt.cli.system import CliError
 from wispralt.database import Database
 
-from .conftest import make_app
+from .conftest import FakeRunner, make_app
 
 if TYPE_CHECKING:
     from wispralt.cli.paths import Ctx
 
-    from .conftest import CliFn, FakeHub, FakeRunner
+    from .conftest import CliFn, FakeHub
 
 
 def _dmg(tmp_path: Path, runner: FakeRunner) -> Path:
@@ -191,3 +192,43 @@ def test_same_version_from_another_commit_rebuilds(
     runner.calls.clear()
     code, out, _ = _client(cli, "--source", str(clone))
     assert code == 0 and "already installed" in out
+
+
+def _ctx(runner: FakeRunner, *, rerooted: bool) -> Ctx:
+    """The fields ``reset_permissions`` reads, without a real (un-rerooted) install."""
+    return cast("Ctx", SimpleNamespace(runner=runner, paths=SimpleNamespace(rerooted=rerooted)))
+
+
+def test_reset_clears_the_three_permissions() -> None:
+    runner = FakeRunner()
+    client.reset_permissions(_ctx(runner, rerooted=False))
+    assert runner.calls == [
+        ["tccutil", "reset", s, "co.wispralt.WisprAlt"] for s in client.TCC_SERVICES
+    ]
+
+
+def test_a_failed_reset_is_reported(capsys: pytest.CaptureFixture[str]) -> None:
+    runner = FakeRunner()
+    runner.on("tccutil", "reset", "ListenEvent", rc=1, err="No such bundle identifier")
+    client.reset_permissions(_ctx(runner, rerooted=False))
+    assert "could not reset ListenEvent" in capsys.readouterr().out
+    assert len(runner.calls) == 3  # the other two still ran
+
+
+def test_a_rerooted_install_never_resets() -> None:
+    runner = FakeRunner()
+    client.reset_permissions(_ctx(runner, rerooted=True))
+    assert runner.calls == []
+
+
+def test_only_a_rebuild_over_an_installed_app_resets(
+    cli: CliFn, runner: FakeRunner, clone: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """First install: nothing was granted yet, so no reset. A rebuild over it: reset."""
+    resets: list[bool] = []
+    monkeypatch.setattr(client, "reset_permissions", lambda ctx: resets.append(True))
+    _building(runner, clone)
+    assert _client(cli, "--source", str(clone))[0] == 0
+    assert resets == []
+    assert _client(cli, "--source", str(clone), "--rebuild")[0] == 0
+    assert resets == [True]

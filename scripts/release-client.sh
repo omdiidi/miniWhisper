@@ -68,6 +68,12 @@ plutil -replace CFBundleVersion -string "${VERSION}" \
 # 2. Build signed .app via existing build-client-local.sh.
 echo "==> Building signed WisprAlt.app"
 bash scripts/build-client-local.sh
+# A Mac with no Apple Development identity builds ad-hoc (fine for personal use);
+# never publish that as a release.
+if codesign -dv client/build/WisprAlt.app 2>&1 | grep -q 'Signature=adhoc'; then
+    echo "ERROR: the build is signed ad-hoc; a release needs an Apple Development identity (Xcode > Settings > Accounts)." >&2
+    exit 1
+fi
 
 APP_PATH="client/build/WisprAlt.app"
 if [[ ! -d "${APP_PATH}" ]]; then
